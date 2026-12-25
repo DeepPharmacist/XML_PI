@@ -30,7 +30,16 @@ const SKIP = new Set(["WidthDefinition", "Col", "StandardNameCategoryCode",
 
 // 規制区分コード → 名称。PMDA の HTML 表示と XML を突き合わせて確認できたものだけを載せる
 // （ここにないコードは「コード N」と表示する）
-const REGULATORY_CODES = { 2: "劇薬", 12: "処方箋医薬品", 13: "生物由来製品" };
+// 規制区分コード。PMDA の XML と各品目の規制区分の表示を突き合わせて確認できたものだけを名称にする。
+//   1 アミオダロン塩酸塩速崩錠「TE」、3 オキシコドン、4 コンサータ・リタリン、5 サイレース、
+//   6 レンドルミン、7 ヒロポン、8 エフピーOD錠、9 サイレース・レンドルミン、10 ベクルリー、
+//   14 献血アルブミン・献血ヴェノグロブリン、18 ビルテプソ で確認
+//   （製薬協の作成の手引きや PMDA の通知には番号の一覧がなく、品目との突き合わせで決めている）
+const REGULATORY_CODES = {
+  1: "毒薬", 2: "劇薬", 3: "麻薬", 4: "向精神薬（第一種）", 5: "向精神薬（第二種）", 6: "向精神薬（第三種）",
+  7: "覚醒剤", 8: "覚醒剤原料", 9: "習慣性医薬品", 10: "特例承認医薬品", 12: "処方箋医薬品",
+  13: "生物由来製品", 14: "特定生物由来製品", 18: "条件付き早期承認品目",
+};
 
 const COMBI_COLUMNS = [["DrugName", "薬剤名等"], ["ClinSymptomsAndMeasures", "臨床症状・措置方法"],
   ["MechanismAndRiskFactors", "機序・危険因子"]];
@@ -270,7 +279,7 @@ export class PackageInsert {
         return;
       }
       case "TblBlock": into("div", "tbl-block"); return;
-      // 規制区分はコードのみ収載されている（名称との対応表は未確認のためコードを表示）
+      // 規制区分はコードのみ収載されている（対応を確認できていないコードは番号のまま表示）
       case "RegulatoryClassificationCode": {
         const code = el.textContent.trim();
         parent.append(h("span", "code", REGULATORY_CODES[code] || `コード ${code}`));
