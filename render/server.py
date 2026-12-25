@@ -67,7 +67,8 @@ JST = datetime.timezone(datetime.timedelta(hours=9))
 PUBLIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
 
 DOC_ID_RE = re.compile(r"^\d{6}_[0-9A-Z]{12}_\d+_\d+$")
-FIG_RE = re.compile(r"^[0-9A-Za-z_\-]+\.(gif|png|jpe?g|svg)$")
+# 拡張子は大文字の場合もある（例: アセトアミノフェン錠200mg「ケンエー」は .JPG）
+FIG_RE = re.compile(r"^[0-9A-Za-z_\-]+\.(gif|png|jpe?g|bmp|svg)$", re.IGNORECASE)
 
 
 class PmdaError(Exception):
@@ -572,10 +573,13 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(200, doc_json(doc_id))
             if len(parts) == 5 and parts[3] == "fig" and FIG_RE.match(parts[4]):
                 _, zf = load_doc(doc_id)
-                try:
-                    data = zf.read(parts[4])
-                except KeyError:
+                # XML 中の名前と ZIP 内の名前で大文字・小文字やフォルダが違う場合も探す
+                wanted = parts[4].lower()
+                entry = next((n for n in zf.namelist() if n == parts[4]), None) or \
+                    next((n for n in zf.namelist() if n.rsplit("/", 1)[-1].lower() == wanted), None)
+                if entry is None:
                     return self.send_json(404, {"error": "図が見つかりません"})
+                data = zf.read(entry)
                 self.send_response(200)
                 self.send_header("Content-Type", mimetypes.guess_type(parts[4])[0] or "application/octet-stream")
                 self.send_header("Content-Length", str(len(data)))
